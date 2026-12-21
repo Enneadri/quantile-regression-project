@@ -346,7 +346,7 @@ for (p in c(0.40, 0.60)) {
     rows <- sample.int(nrow(train_set), n_train)
     for (theta in c(0.90, 0.95)) {b <- fit_model(X_age[rows,], y[rows], theta)
       pred <- drop(X_test %*% b)
-      base <- quantile(y[rows], theta, type = 1)e
+      base <- quantile(y[rows], theta, type = 1)
       scores <- rbind(
         data.frame(Model = "Age",test_results(pred, theta)),
         data.frame(Model = "Baseline",test_results(base, theta)))
