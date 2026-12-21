@@ -10,41 +10,37 @@ We wanted to see if more training data would help. We used 40% of each dataset f
 
 | Dataset | What we did | Training claims | Test claims |
 | --- | --- | ---: | ---: |
-| U.S. | We split `AutoClaims` from the `insuranceData` package by claim and used `PAID` as the claim amount. | 5,418 | 1,355 |
-| France | We matched each claim in `freMTPL2sev` to its policy in `freMTPL2freq` using `IDpol`. We kept claims from the same policy together. | 21,115 | 5,329 |
-| Belgium | We used `beMTPL16` and calculated age by subtracting the insured’s birth year from 2016. We kept claims from the same contract together. | 56,668 | 14,123 |
+| U.S. | We split AutoClaims from the insuranceData package by claim and used `PAID` as the claim amount. | 5,418 | 1,355 |
+| France | We matched each claim in freMTPL2sev to its policy in freMTPL2freq using IDpol. | 21,115 | 5,329 |
+| Belgium | We used beMTPL16 and calculated age by subtracting the insured’s birth year from 2016. | 56,668 | 14,123 |
 
-For each percentile, we compared the age-only model with the expanded model using five-fold cross-validation. We chose the one with the lower average quantile loss and fit it again on the full training set. For our baseline, we took the 90th or 95th percentile of the training claims and used that same cutoff for everyone.
+For each percentile, we compared the age model with the expanded model using five fold cross validation. We chose the one with the lower average quantile loss and fit it again on the full training set. For our baseline, we took the 90th or 95th percentile of the training claims and used that same cutoff for everyone.
 
 ## How to run the code
-
 Download and unzip the repository, then open `Related Research.Rproj` in RStudio. Install these packages once.
 
 ```r
 install.packages(c("insuranceData", "quantreg", "slam", "Rglpk"))
 ```
-
 If you’re installing `Rglpk` from source, you’ll also need the GLPK development library.
 
-Run one country at a time. The French and Belgian scripts download their data directly from [CASdatasets](https://github.com/dutangc/CASdatasets/tree/master/data), so you’ll need an internet connection.
+Run one country at a time. The French and Belgian scripts download their data directly from [CASdatasets](https://github.com/dutangc/CASdatasets/tree/master/data)
 
 ```r
 # U.S.
 library(quantreg)  # We used rq() to check our results.
-source("qr_autoclaim.R", print.eval = TRUE)
+source("qr_autoclaim.R")
 
 # France
-source("qr_french_moters.R", print.eval = TRUE)
+source("qr_french_moters.R")
 
 # Belgium
-source("qr_belgium.R", print.eval = TRUE)
+source("qr_belgium.R")
 ```
-
-The results print in the R console. To check the U.S. example above, run these two lines after `qr_autoclaim.R` finishes.
 
 ```r
 test_results(pred95, 0.95)
-subset(variation, Model == "Age" & Target == 0.95 & Group == "80+")
+subset(variation, Model=="Age"&Target==0.95&Group=="80+")
 ```
 
 The first line shows coverage overall and by age. The second shows the mean and standard deviation of coverage for the 80+ group at each training size. For France and Belgium, the training sample summaries are in `variation_fr` and `variation_b`.
