@@ -1,46 +1,59 @@
 # Quantile Regression for Auto Insurance Claims
 
-Can a model reach 95% coverage overall and still set the cutoff too low for one age group?
+Our objective was to predict the 90th and 95th percentiles of an individual insurance claim’s cost given that a claim occurred.
 
-We used quantile regression to estimate the 90th and 95th percentiles of individual claim costs in the U.S., France and Belgium. In the U.S., 95.06% of the test claims fell at or below the cutoff we predicted for the 95th percentile. Once we broke down our results by age, we noticed that coverage was only 92.95% for drivers 80 and older. Out of the 156 claims in this group, 11 exceeded their predicted cutoff.
+Overall, we came very close to both targets. However, once we broke down our results by age, we noticed that the 80+ group in the U.S. and the 70+ group in France fell short of both.
 
-We wanted to see if more training data would help. We used 40% of each dataset for training, then 60%. We repeated this 20 times at each size and used the same test claims each time. Our results became more consistent, but average coverage for the U.S. 80+ group at the 95th percentile was about 93.1% either way.
+## Running the code
 
-## How we prepared the data
-
-| Dataset | What we did | Training claims | Test claims |
-| --- | --- | ---: | ---: |
-| U.S. | We split AutoClaims from the insuranceData package by claim and used `PAID` as the claim amount. | 5,418 | 1,355 |
-| France | We matched each claim in freMTPL2sev to its policy in freMTPL2freq using IDpol. | 21,115 | 5,329 |
-| Belgium | We used beMTPL16 and calculated age by subtracting the insured’s birth year from 2016. | 56,668 | 14,123 |
-
-For each percentile, we compared the age model with the expanded model using five fold cross validation. We chose the one with the lower average quantile loss and fit it again on the full training set. For our baseline, we took the 90th or 95th percentile of the training claims and used that same cutoff for everyone.
-
-## How to run the code
-Download and unzip the repository, then open `Related Research.Rproj` in RStudio. Install these packages once.
+Open `Related Research.Rproj` in RStudio and install any packages you’re missing.
 
 ```r
 install.packages(c("insuranceData", "quantreg", "slam", "Rglpk"))
 ```
+
 If you’re installing `Rglpk` from source, you’ll also need the GLPK development library.
 
-Run one country at a time. The French and Belgian scripts download their data directly from [CASdatasets](https://github.com/dutangc/CASdatasets/tree/master/data)
+Run one country at a time. The last two lines in each block show coverage and average loss by age.
 
 ```r
 # U.S.
 library(quantreg)  # We used rq() to check our results.
 source("qr_autoclaim.R")
+test_results(pred90, 0.90)
+test_results(pred95, 0.95)
 
 # France
 source("qr_french_moters.R")
+test_results_fr(pred90_fr, 0.90)
+test_results_fr(pred95_fr, 0.95)
 
 # Belgium
 source("qr_belgium.R")
+test_results_b(pred90_b, 0.90)
+test_results_b(pred95_b, 0.95)
 ```
+
+## Data
+
+The scripts load AutoClaims from the insuranceData package and the French and Belgian data from [CASdatasets](https://github.com/dutangc/CASdatasets/tree/master/data).
+
+| Country | Data used | Split by | Training claims | Test claims |
+| --- | --- | --- | ---: | ---: |
+| U.S. | AutoClaims, with `PAID` as the claim amount | Claim | 5,418 | 1,355 |
+| France | freMTPL2sev and freMTPL2freq, matched by policy number (IDpol) | Policy | 21,115 | 5,329 |
+| Belgium | beMTPL16, with age calculated as 2016 minus the insured’s birth year | Contract | 56,668 | 14,123 |
+
+We used five-fold cross-validation to choose between the age model and the expanded model based on average quantile loss. For our baseline, we took the 90th or 95th percentile of the training claims and used that same cutoff for everyone.
+
+## U.S. example
+
+At the 95th percentile, coverage was 95.06% overall and 92.95% for drivers 80 and older. To check whether more training data helped this group, run this after the U.S. script.
 
 ```r
-test_results(pred95, 0.95)
-subset(variation, Model=="Age"&Target==0.95&Group=="80+")
+subset(variation, Model == "Age" & Target == 0.95 & Group == "80+")
 ```
 
-The first line shows coverage overall and by age. The second shows the mean and standard deviation of coverage for the 80+ group at each training size. For France and Belgium, the training sample summaries are in `variation_fr` and `variation_b`.
+We drew 20 samples at each size and used the same test claims each time. With 40% of the data for training, coverage averaged 93.077%. With 60%, it was 93.109%.
+
+The summaries for France and Belgium are in `variation_fr` and `variation_b`.
